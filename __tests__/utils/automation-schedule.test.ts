@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   cronToScheduleFields,
+  isValidTimeOfDay,
   parseCronSchedule,
   scheduleToCron,
   type ScheduleFormValues,
@@ -87,6 +88,54 @@ describe("automation-schedule", () => {
         customSchedule: "*/15 * * * *",
       });
       expect(scheduleToCron({ ...base, ...read })).toBe("*/15 * * * *");
+    });
+  });
+
+  describe("a cleared time of day (#17948)", () => {
+    const base: ScheduleFormValues = {
+      frequency: "daily",
+      time: "09:00",
+      weekday: "1",
+      scheduleDateTime: "",
+      customSchedule: "",
+    };
+
+    it("keeps the default hour instead of reading an empty field as 00:00", () => {
+      // Arrange — clearing `<input type="time">` yields "", and
+      // `Number("") === 0` used to write midnight over the user's 09:00.
+      const cleared = { ...base, time: "" };
+
+      // Act + Assert
+      expect(scheduleToCron(cleared)).toBe("0 9 * * *");
+      expect(scheduleToCron({ ...cleared, frequency: "weekdays" })).toBe(
+        "0 9 * * 1-5",
+      );
+      expect(
+        scheduleToCron({ ...cleared, frequency: "weekly", weekday: "3" }),
+      ).toBe("0 9 * * 3");
+    });
+
+    it("never writes NaN for a malformed time", () => {
+      // Arrange — partial edits and out-of-range values must not reach cron.
+      const inputs = ["9", "09:", "25:00", "09:75"];
+
+      // Act + Assert
+      for (const time of inputs) {
+        expect(scheduleToCron({ ...base, time })).toBe("0 9 * * *");
+      }
+      // A hand-typed single-digit value is still a real time.
+      expect(scheduleToCron({ ...base, time: "9:5" })).toBe("5 9 * * *");
+    });
+
+    it("accepts only a complete HH:MM value as a time of day", () => {
+      // Act + Assert
+      expect(isValidTimeOfDay("09:00")).toBe(true);
+      expect(isValidTimeOfDay("00:00")).toBe(true);
+      expect(isValidTimeOfDay("23:59")).toBe(true);
+      expect(isValidTimeOfDay("")).toBe(false);
+      expect(isValidTimeOfDay("24:00")).toBe(false);
+      expect(isValidTimeOfDay("9:00")).toBe(false);
+      expect(isValidTimeOfDay("09:0")).toBe(false);
     });
   });
 });

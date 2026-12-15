@@ -173,6 +173,7 @@ import {
 } from "#/utils/automation-event-sources";
 import {
   DEFAULT_CUSTOM_SCHEDULE,
+  isValidTimeOfDay,
   scheduleToCron,
 } from "#/utils/automation-schedule";
 import { Field, streamingHighlightClassName, TriggerCard } from "./setup-field";
@@ -1754,6 +1755,21 @@ export function AutomationSetupPanel({
       setStatusMessage({
         kind: "error",
         text: t(I18nKey.AUTOMATION_SETUP$SETUP_SCRIPT_REQUIRED),
+      });
+      return false;
+    }
+    // A cleared time input would otherwise be read as 00:00 and silently
+    // rewrite the schedule (#17948).
+    if (
+      triggerKind === "cron" &&
+      (frequency === "daily" ||
+        frequency === "weekdays" ||
+        frequency === "weekly") &&
+      !isValidTimeOfDay(time)
+    ) {
+      setStatusMessage({
+        kind: "error",
+        text: t(I18nKey.AUTOMATION_SETUP$TIME_REQUIRED),
       });
       return false;
     }

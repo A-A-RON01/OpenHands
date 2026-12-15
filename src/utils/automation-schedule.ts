@@ -72,6 +72,17 @@ export function formatTimeOfDay(hour: number, minute: number): string {
   return `${hh}:${mm}`;
 }
 
+/**
+ * Whether `time` is an `HH:MM` value a `<input type="time">` can hold.
+ *
+ * Clearing that input yields an empty string, which {@link scheduleToCron}
+ * would otherwise read as 00:00 and silently rewrite the schedule (#17948).
+ * Callers validate first so a cleared field never changes the cron.
+ */
+export function isValidTimeOfDay(time: string): boolean {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(time.trim());
+}
+
 export function formatEventOn(on: string | string[] | undefined): string {
   if (!on) return "—";
   if (Array.isArray(on)) return on.join(", ");
@@ -114,6 +125,22 @@ function cronWeekday(weekday: string): number {
   return value;
 }
 
+const TIME_OF_DAY = /^(\d{1,2}):(\d{1,2})$/;
+
+/**
+ * Hour and minute from an `HH:MM` value. A cleared or malformed field falls
+ * back to the module default (09:00) instead of `Number("") === 0`, which
+ * would turn a cleared time into midnight.
+ */
+function parseTimeOfDay(time: string): { hour: number; minute: number } {
+  const match = TIME_OF_DAY.exec(time.trim());
+  if (!match) return { hour: 9, minute: 0 };
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return { hour: 9, minute: 0 };
+  return { hour, minute };
+}
+
 /** The cron expression the setup form's schedule controls describe. */
 export function scheduleToCron({
   frequency,
@@ -126,8 +153,8 @@ export function scheduleToCron({
   if (frequency === "once") return onceCron(scheduleDateTime);
   if (frequency === "hourly") return HOURLY_CRON;
 
-  const [hour = "9", minute = "0"] = time.split(":");
-  const cronTime = `${Number(minute)} ${Number(hour)}`;
+  const { hour, minute } = parseTimeOfDay(time);
+  const cronTime = `${minute} ${hour}`;
   if (frequency === "weekdays") return `${cronTime} * * 1-5`;
   if (frequency === "weekly") return `${cronTime} * * ${cronWeekday(weekday)}`;
   return `${cronTime} * * *`;

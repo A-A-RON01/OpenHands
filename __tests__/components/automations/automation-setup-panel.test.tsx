@@ -2043,6 +2043,27 @@ describe("AutomationSetupPanel", () => {
     );
   });
 
+  it("refuses to run a schedule whose time of day was cleared (#17948)", async () => {
+    // Arrange — clearing `<input type="time">` used to save "0 0 * * *"
+    // and report success, moving a 09:00 automation to midnight.
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(screen.getByTestId("automation-setup-frequency-daily"));
+    fireEvent.change(screen.getByTestId("automation-setup-time"), {
+      target: { value: "" },
+    });
+
+    // Act
+    await user.click(screen.getByTestId("automation-setup-test"));
+
+    // Assert
+    expect(
+      screen.getByTestId("automation-setup-status"),
+    ).toHaveTextContent("AUTOMATION_SETUP$TIME_REQUIRED");
+    expect(AutomationService.validateDraft).not.toHaveBeenCalled();
+  });
+
   it("creates plugin drafts with the selected plugin source", async () => {
     vi.mocked(AutomationService.createAutomationDraft).mockResolvedValue({
       id: "automation-1",

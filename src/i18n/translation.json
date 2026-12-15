@@ -40643,6 +40643,24 @@
     "zh-TW": "Add Timeout",
     "id": "Tambah Batas Waktu"
   },
+  "AUTOMATION_SETUP$TIME_REQUIRED": {
+    "en": "Add a time of day before continuing.",
+    "ja": "続行する前に時刻を入力してください。",
+    "zh-CN": "请先填写执行时间再继续。",
+    "zh-TW": "請先填寫執行時間再繼續。",
+    "ko-KR": "계속하려면 실행 시간을 입력하세요.",
+    "no": "Legg til et klokkeslett før du fortsetter.",
+    "it": "Aggiungi un orario prima di continuare.",
+    "pt": "Adicione um horário antes de continuar.",
+    "es": "Añade una hora antes de continuar.",
+    "ar": "أضف وقتًا قبل المتابعة.",
+    "fr": "Ajoutez une heure avant de continuer.",
+    "tr": "Devam etmeden önce bir saat ekleyin.",
+    "de": "Fügen Sie eine Uhrzeit hinzu, bevor Sie fortfahren.",
+    "uk": "Додайте час доби, перш ніж продовжити.",
+    "ca": "Afegeix una hora abans de continuar.",
+    "id": "Tambahkan waktu sebelum melanjutkan."
+  },
   "AUTOMATION_SETUP$TIMEOUT_SECONDS": {
     "ar": "Timeout seconds",
     "ca": "Timeout seconds",

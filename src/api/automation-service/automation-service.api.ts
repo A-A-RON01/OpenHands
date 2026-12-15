@@ -516,6 +516,12 @@ async function buildPinnedCloudHeaders(active: ResolvedActiveBackend) {
   );
 }
 
+/** Whether bytes start with the gzip magic number (RFC 1952). */
+function isGzipCompressed(bytes: ArrayBuffer | Uint8Array): boolean {
+  const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  return view.length >= 2 && view[0] === 0x1f && view[1] === 0x8b;
+}
+
 class AutomationService {
   static async syncTelemetryConsent(
     consent: TelemetryConsent = getTelemetryConsent(),
@@ -1200,9 +1206,15 @@ class AutomationService {
 
   static async downloadTarball(id: string, name: string): Promise<void> {
     const bytes = await AutomationService.fetchTarballBytes(id);
+    // The service stores the bundle gzipped, so saving it as a plain `.tar`
+    // hands the user a file `tar xf` refuses (#17948). Read the gzip magic
+    // rather than trusting the endpoint name.
+    const gzipped = isGzipCompressed(bytes);
     downloadBlob(
-      new Blob([bytes], { type: "application/x-tar" }),
-      `${name}.tar`,
+      new Blob([bytes], {
+        type: gzipped ? "application/gzip" : "application/x-tar",
+      }),
+      gzipped ? `${name}.tar.gz` : `${name}.tar`,
     );
   }
 
